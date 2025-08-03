@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotional Baggage Unloader</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Comic Sans MS', cursive;
+        }
+
+        body {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            max-width: 800px;
+            width: 100%;
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            text-align: center;
+            color: #ff6b6b;
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .life-container {
+            color: #ff4757;
+        }
+
+        .level-container {
+            color: #5352ed;
+        }
+
+        .score-container {
+            color: #2ed573;
+        }
+
+        .emoji-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .emoji {
+            font-size: 3rem;
+            text-align: center;
+            padding: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-color: #f1f2f6;
+            user-select: none;
+        }
+
+        .emoji:hover {
+            transform: scale(1.1);
+        }
+
+        .broken {
+            filter: grayscale(100%) brightness(0.7);
+            position: relative;
+        }
+
+        .broken::after {
+            content: "💔";
+            position: absolute;
+            top: 0;
+            right: 0;
+            font-size: 1.5rem;
+        }
+
+        .intact {
+            filter: none;
+        }
+
+        .message {
+            text-align: center;
+            font-size: 1.5rem;
+            margin: 20px 0;
+            min-height: 40px;
+            color: #333;
+        }
+
+        .game-over, .level-complete {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            z-index: 100;
+        }
+
+        .game-over h2, .level-complete h2 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        .game-over p, .level-complete p {
+            font-size: 1.5rem;
+            margin-bottom: 30px;
+        }
+
+        button {
+            background-color: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background-color: #ff5252;
+            transform: scale(1.05);
+        }
+
+        .instructions {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .sound-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background-color: #5352ed;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .life-hearts {
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <button class="sound-toggle" id="soundToggle">🔊</button>
+    
+    <div class="game-container">
+        <h1>Emotional Baggage Unloader</h1>
+        
+        <div class="instructions">
+            <p><strong>How to Play:</strong> Click on the broken emojis (with 💔) to unload emotional baggage! 
+            Don't click on the intact emojis or you'll lose a life. Clear all broken emojis to advance to the next level!</p>
+        </div>
+        
+        <div class="game-info">
+            <div class="life-container">
+                Lives: <span class="life-hearts" id="lives">❤️❤️❤️</span>
+            </div>
+            <div class="level-container">
+                Level: <span id="level">1</span>
+            </div>
+            <div class="score-container">
+                Score: <span id="score">0</span>
+            </div>
+        </div>
+        
+        <div class="message" id="message">Click on broken emojis to unload emotional baggage!</div>
+        
+        <div class="emoji-grid" id="emojiGrid"></div>
+    </div>
+
+    <div class="game-over hidden" id="gameOver">
+        <h2>Game Over!</h2>
+        <p>Your final score: <span id="finalScore">0</span></p>
+        <p>You reached level: <span id="finalLevel">1</span></p>
+        <button id="restartBtn">Play Again</button>
+    </div>
+
+    <div class="level-complete hidden" id="levelComplete">
+        <h2>Level Complete!</h2>
+        <p>Great job unloading that emotional baggage!</p>
+        <button id="nextLevelBtn">Next Level</button>
+    </div>
+
+    <script>
+        // Game variables
+        let level = 1;
+        let score = 0;
+        let lives = 3;
+        let soundEnabled = true;
+        let brokenEmojis = [];
+        let intactEmojis = [];
+        let totalEmojis = 12; // Starting number of emojis
+        let brokenPercentage = 0.4; // Starting percentage of broken emojis
+
+        // All possible emojis for the game
+        const allEmojis = ['😀', '😂', '😍', '😎', '🤩', '🥳', '😇', '🥰', '😋', '😆', '🤗', '🤔', '🤭', '🥴', '😜', '🤑', '🤓', '😏', '😒', '😔', '😖', '😫', '😩', '🥺', '😢', '😭', '😤', '😠', '😡', '🤬', '🤯', '😳', '🥵', '🥶', '😱', '😨', '😰', '😥', '😓', '🤗', '🤔', '🤭', '🤫', '🤥', '😶', '😐', '😑', '😬', '🙄', '😯', '😦', '😧', '😮', '😲', '🥱', '😴', '🤤', '😪', '😵', '🤐', '🥴', '🤢', '🤮', '🤧', '😷', '🤒', '🤕', '🤑', '🤠', '😈', '👿', '👹', '👺', '🤡', '💩', '👻', '💀', '☠️', '👽', '👾', '🤖', '🎃', '😺', '😸', '😹', '😻', '😼', '😽', '🙀', '😿', '😾', '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '🤎', '💔', '❣️', '💕', '💞', '💓', '💗', '💖', '💘', '💝', '💟', '☮️', '✝️', '☪️', '🕉️', '☸️', '✡️', '🔯', '🕎', '☯️', '☦️', '🛐', '⛎', '♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓', '🆔', '⚛️', '🉑', '☢️', '☣️', '📴', '🆳', '🆘', '🆙', '🈚', '🈯', '🈷', '✴️', '🆚', '💮', '🉐', '㊙️', '㊗️', '🈴', '🈵', '🈹', '🈲', '🅰️', '🅱️', '🆎', '🆑', '🅾️', '🆘', '❌', '⭕', '🛑', '⛔', '📛', '🚫', '💯', '💢', '♨️', '🚷', '🚯', '🚳', '🚱', '🔞', '📵', '🚭', '❗', '❕', '❓', '❔', '‼️', '⁉️', '🔅', '🔆', '〽️', '⚠️', '🚸', '🔱', '⚜️', '🔰', '♻️', '✅', '🈯', '💹', '❇️', '✨', '💫', '💥', '💦', '💨', '🌟', '🌠', '🎇', '🎆', '🌈', '🌦️', '☀️', '🌤️', '⛅', '🌥️', '☁️', '🌦️', '🌧️', '⛈️', '🌩️', '❄️', '☃️', '⛄', '🌬️', '💨', '🌪️', '🌫️', '🌊', '💧', '💦', '☔'];
+
+        // DOM elements
+        const emojiGrid = document.getElementById('emojiGrid');
+        const livesElement = document.getElementById('lives');
+        const levelElement = document.getElementById('level');
+        const scoreElement = document.getElementById('score');
+        const messageElement = document.getElementById('message');
+        const gameOverElement = document.getElementById('gameOver');
+        const levelCompleteElement = document.getElementById('levelComplete');
+        const finalScoreElement = document.getElementById('finalScore');
+        const finalLevelElement = document.getElementById('finalLevel');
+        const restartBtn = document.getElementById('restartBtn');
+        const nextLevelBtn = document.getElementById('nextLevelBtn');
+        const soundToggle = document.getElementById('soundToggle');
+
+        // Sound effects
+        const correctSound = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT');
+        const wrongSound = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT');
+        const levelCompleteSound = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT');
+        const gameOverSound = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT');
+
+        // Initialize speech synthesis
+        const synth = window.speechSynthesis;
+
+        // Event listeners
+        restartBtn.addEventListener('click', restartGame);
+        nextLevelBtn.addEventListener('click', nextLevel);
+        soundToggle.addEventListener('click', toggleSound);
+
+        // Initialize game
+        function initGame() {
+            updateDisplay();
+            generateLevel();
+            speak("Welcome to Emotional Baggage Unloader! Click on broken emojis to unload emotional baggage.");
+        }
+
+        // Generate level
+        function generateLevel() {
+            // Clear previous emojis
+            emojiGrid.innerHTML = '';
+            brokenEmojis = [];
+            intactEmojis = [];
+            
+            // Calculate number of broken and intact emojis for this level
+            const brokenCount = Math.floor(totalEmojis * brokenPercentage);
+            const intactCount = totalEmojis - brokenCount;
+            
+            // Create array of emojis for this level
+            const levelEmojis = [];
+            
+            // Add broken emojis
+            for (let i = 0; i < brokenCount; i++) {
+                const randomEmoji = allEmojis[Math.floor(Math.random() * allEmojis.length)];
+                levelEmojis.push({ emoji: randomEmoji, type: 'broken' });
+            }
+            
+            // Add intact emojis
+            for (let i = 0; i < intactCount; i++) {
+                const randomEmoji = allEmojis[Math.floor(Math.random() * allEmojis.length)];
+                levelEmojis.push({ emoji: randomEmoji, type: 'intact' });
+            }
+            
+            // Shuffle the emojis
+            shuffleArray(levelEmojis);
+            
+            // Create emoji elements
+            levelEmojis.forEach((emojiObj, index) => {
+                const emojiElement = document.createElement('div');
+                emojiElement.classList.add('emoji');
+                emojiElement.classList.add(emojiObj.type);
+                emojiElement.textContent = emojiObj.emoji;
+                emojiElement.dataset.index = index;
+                emojiElement.dataset.type = emojiObj.type;
+                
+                emojiElement.addEventListener('click', handleEmojiClick);
+                
+                emojiGrid.appendChild(emojiElement);
+                
+                if (emojiObj.type === 'broken') {
+                    brokenEmojis.push(emojiElement);
+                } else {
+                    intactEmojis.push(emojiElement);
+                }
+            });
+            
+            // Update grid columns based on number of emojis
+            const columns = Math.min(6, Math.ceil(Math.sqrt(totalEmojis)));
+            emojiGrid.style.gridTemplateColumns = `repeat(${columns}, 1fr)`;
+        }
+
+        // Handle emoji click
+        function handleEmojiClick(event) {
+            const emojiElement = event.target;
+            const type = emojiElement.dataset.type;
+            
+            if (type === 'broken') {
+                // Correct click
+                score += 10;
+                emojiElement.style.opacity = '0.5';
+                emojiElement.style.pointerEvents = 'none';
+                
+                // Remove from broken emojis array
+                const index = brokenEmojis.indexOf(emojiElement);
+                if (index > -1) {
+                    brokenEmojis.splice(index, 1);
+                }
+                
+                playSound(correctSound);
+                speak("Good job! You unloaded some emotional baggage.");
+                
+                // Check if level is complete
+                if (brokenEmojis.length === 0) {
+                    levelComplete();
+                }
+            } else {
+                // Wrong click
+                lives--;
+                emojiElement.style.animation = 'shake 0.5s';
+                
+                playSound(wrongSound);
+                speak("Oops! That wasn't emotional baggage. Be careful!");
+                
+                // Check if game over
+                if (lives <= 0) {
+                    gameOver();
+                }
+            }
+            
+            updateDisplay();
+        }
+
+        // Level complete
+        function levelComplete() {
+            score += 50; // Bonus for completing level
+            updateDisplay();
+            
+            playSound(levelCompleteSound);
+            speak("Level complete! You unloaded all the emotional baggage. Great job!");
+            
+            levelCompleteElement.classList.remove('hidden');
+        }
+
+        // Game over
+        function gameOver() {
+            finalScoreElement.textContent = score;
+            finalLevelElement.textContent = level;
+            
+            playSound(gameOverSound);
+            speak("Game over! Don't worry, everyone has emotional baggage. Try again!");
+            
+            gameOverElement.classList.remove('hidden');
+        }
+
+        // Next level
+        function nextLevel() {
+            level++;
+            
+            // Increase difficulty
+            if (level % 5 === 0) {
+                totalEmojis += 2;
+            }
+            
+            if (brokenPercentage < 0.7) {
+                brokenPercentage += 0.02;
+            }
+            
+            levelCompleteElement.classList.add('hidden');
+            generateLevel();
+            updateDisplay();
+            
+            speak(`Level ${level}. More emotional baggage to unload!`);
+        }
+
+        // Restart game
+        function restartGame() {
+            level = 1;
+            score = 0;
+            lives = 3;
+            totalEmojis = 12;
+            brokenPercentage = 0.4;
+            
+            gameOverElement.classList.add('hidden');
+            generateLevel();
+            updateDisplay();
+            
+            speak("Game restarted. Ready to unload some emotional baggage?");
+        }
+
+        // Update display
+        function updateDisplay() {
+            livesElement.textContent = '❤️'.repeat(lives);
+            levelElement.textContent = level;
+            scoreElement.textContent = score;
+        }
+
+        // Play sound
+        function playSound(sound) {
+            if (soundEnabled) {
+                sound.currentTime = 0;
+                sound.play().catch(e => console.log("Audio play failed:", e));
+            }
+        }
+
+        // Toggle sound
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            soundToggle.textContent = soundEnabled ? '🔊' : '🔇';
+            speak(soundEnabled ? "Sound enabled" : "Sound disabled");
+        }
+
+        // Text-to-speech
+        function speak(text) {
+            if (soundEnabled && synth) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 1.0;
+                utterance.pitch = 1.0;
+                utterance.volume = 0.8;
+                synth.speak(utterance);
+            }
+        }
+
+        // Shuffle array helper function
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // Add shake animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes shake {
+                0% { transform: translate(1px, 1px) rotate(0deg); }
+                10% { transform: translate(-1px, -2px) rotate(-1deg); }
+                20% { transform: translate(-3px, 0px) rotate(1deg); }
+                30% { transform: translate(3px, 2px) rotate(0deg); }
+                40% { transform: translate(1px, -1px) rotate(1deg); }
+                50% { transform: translate(-1px, 2px) rotate(-1deg); }
+                60% { transform: translate(-3px, 1px) rotate(0deg); }
+                70% { transform: translate(3px, 1px) rotate(-1deg); }
+                80% { transform: translate(-1px, -1px) rotate(1deg); }
+                90% { transform: translate(1px, 2px) rotate(0deg); }
+                100% { transform: translate(1px, -2px) rotate(-1deg); }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Start the game
+        initGame();
+    </script>
+</body>
+</html>
